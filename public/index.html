@@ -343,7 +343,7 @@ function renderArquivo(e) {
   const el = document.getElementById('arquivoInfo');
   const campo = document.getElementById('arquivoEspecifico');
   const tick = document.getElementById('enviarTodas');
-  tick.checked = !!e.config.enviarTodas;
+  if (Date.now() > checkboxSyncAte) tick.checked = !!e.config.enviarTodas;
   campo.value = e.config.arquivo || '';
   if (e.arquivo) {
     if (e.config.enviarTodas) {
@@ -358,7 +358,9 @@ function renderArquivo(e) {
   }
 }
 
+let checkboxSyncAte = 0;
 async function salvarEnviarTodas(marcado) {
+  checkboxSyncAte = Date.now() + 6000;
   await api('/api/config', { enviarTodas: marcado });
   const e = await api('/api/estado');
   renderArquivo(e);
