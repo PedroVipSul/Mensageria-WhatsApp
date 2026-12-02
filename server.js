@@ -175,7 +175,7 @@ app.get('/api/estado', (req, res) => {
 
 app.post('/api/config', (req, res) => {
   const config = core.carregarConfig(DIR);
-  const { pastaArquivos, mensagem, grupos, delayMinSegundos, delayMaxSegundos, pausarACadaXGrupos, pausaMinutos, arquivo, arquivosExtras } = req.body || {};
+  const { pastaArquivos, mensagem, grupos, delayMinSegundos, delayMaxSegundos, pausarACadaXGrupos, pausaMinutos, arquivo, arquivosExtras, enviarTodas } = req.body || {};
   if (typeof pastaArquivos === 'string' && pastaArquivos.trim() !== '') config.pastaArquivos = pastaArquivos.trim();
   if (typeof arquivo === 'string') config.arquivo = arquivo.trim();
   if (typeof enviarTodas === 'boolean') config.enviarTodas = enviarTodas;
