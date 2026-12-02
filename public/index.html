@@ -111,6 +111,12 @@
     </div>
     <div id="arquivoInfo" class="arquivo-info">...</div>
     <div class="linha" style="margin-top:10px">
+      <label style="font-size:13px;color:#c9d6ec;display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="enviarTodas" style="width:17px;height:17px;accent-color:var(--verde)" onchange="salvarEnviarTodas(this.checked)" />
+        📤 Enviar TODOS os arquivos da pasta (ordem por nome — 1º leva a mensagem)
+      </label>
+    </div>
+    <div class="linha" style="margin-top:10px">
       <input type="text" id="arquivoEspecifico" placeholder="📄 Arquivo específico (PDF, Excel ou imagem) — opcional, deixa vazio para pegar o mais recente" style="font-size:13px" />
       <button class="cinza" onclick="salvarArquivoEspecifico(this)">Definir</button>
       <button class="cinza" onclick="limparArquivoEspecifico(this)">Voltar p/ automático</button>
@@ -336,14 +342,27 @@ function abrirPasta() {
 function renderArquivo(e) {
   const el = document.getElementById('arquivoInfo');
   const campo = document.getElementById('arquivoEspecifico');
+  const tick = document.getElementById('enviarTodas');
+  tick.checked = !!e.config.enviarTodas;
   campo.value = e.config.arquivo || '';
   if (e.arquivo) {
-    const automatico = !(e.config.arquivo && e.config.arquivo.trim() !== '');
-    el.innerHTML = `📄 Arquivo que será enviado: <b>${e.arquivo.nome}</b>` +
-      (automatico ? ' <span class="tag" style="background:#14532d;color:#86efac">AUTO</span>' : ' <span class="tag teste">ESPECÍFICO</span>');
+    if (e.config.enviarTodas) {
+      el.innerHTML = `📦 <b>TODOS os ${e.arquivo.total} arquivo(s) da pasta</b> serão enviados (ordem por nome) — 1º leva a mensagem`;
+    } else {
+      const automatico = !(e.config.arquivo && e.config.arquivo.trim() !== '');
+      el.innerHTML = `📄 Arquivo que será enviado: <b>${e.arquivo.nome}</b>` +
+        (automatico ? ' <span class="tag" style="background:#14532d;color:#86efac">AUTO</span>' : ' <span class="tag teste">ESPECÍFICO</span>');
+    }
   } else {
     el.innerHTML = `⚠️ Nenhum arquivo (Excel/PDF) encontrado em <b>${e.config.pastaArquivos}</b> — coloque o arquivo do dia na pasta.`;
   }
+}
+
+async function salvarEnviarTodas(marcado) {
+  await api('/api/config', { enviarTodas: marcado });
+  const e = await api('/api/estado');
+  renderArquivo(e);
+  toast(marcado ? 'Modo TODOS os arquivos ativado!' : 'De volta ao modo automático!');
 }
 
 async function salvarArquivoEspecifico(btn) {

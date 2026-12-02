@@ -38,6 +38,7 @@ const CONFIG_PADRAO = {
   pausarACadaXGrupos: 5,
   pausaMinutos: 10,
   horarioEnvio: '',
+  enviarTodas: false,
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -165,6 +166,23 @@ function resolverAlvos(config, grupos) {
 }
 
 function prepararArquivos(config) {
+  if (config.enviarTodas) {
+    const pasta = config.pastaArquivos;
+    if (!pasta || !fs.existsSync(pasta)) return null;
+    const lista = fs
+      .readdirSync(pasta)
+      .filter((f) => /\.(xlsx|xlsm|xls|pdf|jpe?g|jfif|png|webp)$/i.test(f))
+      .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }))
+      .map((f) => {
+        const caminho = path.join(pasta, f);
+        return {
+          caminho,
+          nome: f,
+          mime: MIMES[path.extname(f).toLowerCase()] || 'application/octet-stream',
+        };
+      });
+    return lista.length ? lista : null;
+  }
   const principal = selecionarArquivo(config);
   if (!principal || !fs.existsSync(principal)) return null;
   const caminhos = [principal, ...(config.arquivosExtras || [])].filter((p) => p && fs.existsSync(p));

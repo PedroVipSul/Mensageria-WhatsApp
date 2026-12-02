@@ -164,7 +164,8 @@ app.get('/api/estado', (req, res) => {
   res.json({
     ...estado,
     config,
-    arquivo: lista ? { caminho: lista[0].caminho, nome: lista[0].nome } : null,
+    arquivo: lista ? { caminho: lista[0].caminho, nome: lista[0].nome, total: lista.length } : null,
+    arquivos: lista ? lista.map((a) => ({ nome: a.nome })) : [],
     arquivosExtras: lista ? lista.slice(1).map((a) => ({ caminho: a.caminho, nome: a.nome })) : [],
     gruposCache: cache,
     job: job && job.ativo ? { ...job, erros: job.erros.slice(-10) } : job && !job.ativo ? job : null,
@@ -177,6 +178,7 @@ app.post('/api/config', (req, res) => {
   const { pastaArquivos, mensagem, grupos, delayMinSegundos, delayMaxSegundos, pausarACadaXGrupos, pausaMinutos, arquivo, arquivosExtras } = req.body || {};
   if (typeof pastaArquivos === 'string' && pastaArquivos.trim() !== '') config.pastaArquivos = pastaArquivos.trim();
   if (typeof arquivo === 'string') config.arquivo = arquivo.trim();
+  if (typeof enviarTodas === 'boolean') config.enviarTodas = enviarTodas;
   if (Array.isArray(arquivosExtras)) config.arquivosExtras = arquivosExtras.map(String).filter((a) => a.trim() !== '');
   if (typeof mensagem === 'string') config.mensagens = mensagem.split('\n---\n').filter((m) => m.trim() !== '');
   if (Array.isArray(grupos)) config.grupos = grupos.map(String);
@@ -301,6 +303,24 @@ app.post('/api/job-limpar', (req, res) => {
   }
   job = null;
   res.json({ ok: true });
+});
+
+app.post('/api/enviar-texto', async (req, res) => {
+  try {
+    if (estado.conexao !== 'conectado' || !sockAtual) {
+      return res.status(400).json({ ok: false, erro: 'WhatsApp nao conectado.' });
+    }
+    const grupo = String(req.body?.grupo || '').trim();
+    const mensagem = String(req.body?.mensagem ?? '');
+    if (!grupo || !mensagem) return res.status(400).json({ ok: false, erro: 'Grupo e mensagem obrigatorios.' });
+    let jid = grupo;
+    if (grupo === 'self') jid = (sockAtual.user && sockAtual.user.id) || '';
+    if (!jid) return res.status(400).json({ ok: false, erro: 'JID invalido.' });
+    const resultado = await sockAtual.sendMessage(jid, { text: mensagem });
+    res.json({ ok: true, id: (resultado && resultado.key && resultado.key.id) || null });
+  } catch (e) {
+    res.status(400).json({ ok: false, erro: (e && e.message) ? e.message : String(e) });
+  }
 });
 
 app.get('/abrir-pasta', (req, res) => {

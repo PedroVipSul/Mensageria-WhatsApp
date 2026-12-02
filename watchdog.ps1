@@ -10,7 +10,6 @@ function Registrar($msg) {
 $mutex = New-Object System.Threading.Mutex($false, "DisparadorVigia")
 $got = $false
 try { $got = $mutex.WaitOne(0) } catch {
-  # mutex abandonado por um vigia morto: seguimos, o servidor tem guardas proprias
   Registrar "mutex abandonado - assumindo"
   $got = $true
 }
@@ -26,7 +25,6 @@ try {
     Registrar "HTTP falhou"
   }
 
-  # primeira falha: pode ser engasgo momentaneo - proximo ciclo confirma
   $falhas = 0
   if (Test-Path $arquivoFalhas) { try { $falhas = [int](Get-Content $arquivoFalhas -First 1) } catch {} }
   if ($falhas -lt 1) {
@@ -36,11 +34,10 @@ try {
   }
   Registrar "falha 2 de 2 - INICIANDO RESGATE"
 
+  # Mata APENAS o processo escutando a porta 3000 (o servidor DESTE projeto).
+  # NAO mata outros servidores node (ex.: Separador de Pendencias, porta 8787).
   $alvos = @(Get-NetTCPConnection -LocalPort $PORTA -State Listen -ErrorAction SilentlyContinue |
              Select-Object -ExpandProperty OwningProcess -Unique)
-  $alvos += @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
-              Where-Object { $_.CommandLine -like '*server.js*' } |
-              Select-Object -ExpandProperty ProcessId)
 
   Registrar ("matando: " + (($alvos | Select-Object -Unique) -join ', '))
   foreach ($p in ($alvos | Select-Object -Unique)) {
@@ -50,8 +47,7 @@ try {
   for ($i = 0; $i -lt 12; $i++) {
     Start-Sleep 1
     $portLivre = @(Get-NetTCPConnection -LocalPort $PORTA -State Listen -ErrorAction SilentlyContinue).Count -eq 0
-    $semNode = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*server.js*' }).Count -eq 0
-    if ($portLivre -and $semNode) { break }
+    if ($portLivre) { break }
   }
 
   $portLivre2 = @(Get-NetTCPConnection -LocalPort $PORTA -State Listen -ErrorAction SilentlyContinue).Count -eq 0
@@ -66,4 +62,3 @@ try {
   try { $mutex.ReleaseMutex() | Out-Null } catch {}
   $mutex.Dispose()
 }
-
